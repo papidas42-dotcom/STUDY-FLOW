@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes">
+    <title>StudyFlow • dashboard with pause & pending</title>
+    <!-- External CSS -->
+    <link rel="stylesheet" href="style.css">
+    <!-- Fonts & Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <!-- Chart.js 4 -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body>
+    <!-- LOGIN / REGISTER CONTAINER -->
+    <div id="loginContainer" class="login-wrapper">
+        <div class="glass-card">
+            <div class="login-header">
+                <i class="fas fa-graduation-cap"></i>
+                <h2>study<span style="color: var(--accent);">flow</span></h2>
+                <p>secure • private • local</p>
+            </div>
+            <div class="auth-tabs">
+                <button class="auth-tab active" id="tabLoginBtn">log in</button>
+                <button class="auth-tab" id="tabRegisterBtn">create account</button>
+            </div>
+            <div id="loginForm">
+                <input type="text" id="loginUsername" class="input-modern" placeholder="username" style="margin-bottom: 16px;" autofocus>
+                <input type="password" id="loginPassword" class="input-modern" placeholder="password" style="margin-bottom: 28px;">
+                <button class="btn" id="loginBtn" style="width: 100%;"><i class="fas fa-arrow-right-to-bracket"></i> sign in</button>
+                <p style="text-align: center; margin-top: 16px; opacity: 0.7; font-size: 0.85rem;">🔐 hashed • stored locally</p>
+            </div>
+            <div id="registerForm" style="display: none;">
+                <input type="text" id="regUsername" class="input-modern" placeholder="choose username" style="margin-bottom: 16px;">
+                <input type="password" id="regPassword" class="input-modern" placeholder="password" style="margin-bottom: 16px;">
+                <input type="password" id="regConfirm" class="input-modern" placeholder="confirm password" style="margin-bottom: 28px;">
+                <button class="btn" id="registerBtn" style="width: 100%;"><i class="fas fa-user-plus"></i> register</button>
+                <p style="text-align: center; margin-top: 16px; opacity: 0.7; font-size: 0.85rem;">passwords are hashed with SHA-256</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- MAIN DASHBOARD -->
+    <div id="app">
+        <div class="dashboard-header">
+            <h2 style="display: flex; align-items: center; gap: 10px;"><i class="fas fa-table-list" style="color: var(--accent);"></i> dashboard <span style="font-size: 0.8rem; opacity: 0.7;" id="currentDate"></span></h2>
+            <div class="header-actions">
+                <span class="user-greeting" id="userGreeting"><i class="fas fa-user-circle"></i> <span id="currentUsername"></span></span>
+                <button class="btn-sm btn-outline" id="fullscreenBtn"><i class="fas fa-expand"></i></button>
+                <button class="btn-sm btn-outline" id="darkmodeToggle"><i class="fas fa-moon"></i></button>
+                <button class="btn-sm btn-outline" id="resetAllBtn"><i class="fas fa-trash-can"></i></button>
+                <button class="btn-sm btn-outline" id="calendarViewBtn"><i class="fas fa-calendar-alt"></i> cal</button>
+                <button class="btn-sm btn-outline" id="logoutBtn"><i class="fas fa-sign-out-alt"></i> logout</button>
+            </div>
+        </div>
+
+        <!-- stats row with pending tasks added -->
+        <div class="stats-row">
+            <div class="stat-card"><i class="fas fa-fire" style="color: #f97316;"></i> streak <span id="streakCount">0</span></div>
+            <div class="stat-card"><i class="fas fa-check-circle" style="color: #22c55e;"></i> done <span id="completedTasks">0</span>/<span id="totalTasks">0</span></div>
+            <div class="stat-card"><i class="fas fa-hourglass-half" style="color: #eab308;"></i> pending <span id="pendingTasks">0</span></div>
+            <div class="stat-card"><i class="fas fa-calendar-day" style="color: #3b82f6;"></i> today <span id="dailySummary">0</span></div>
+        </div>
+
+        <div class="dashboard-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 22px;">
+            <!-- TASK COLUMN -->
+            <div class="glass-card">
+                <div class="flex" style="justify-content: space-between; margin-bottom: 16px;">
+                    <h3><i class="fas fa-list-check"></i> tasks</h3>
+                    <div class="search-box">
+                        <input type="text" id="searchInput" placeholder="search...">
+                        <i class="fas fa-search" style="padding-right: 14px;"></i>
+                    </div>
+                </div>
+                <div style="max-height: 400px; overflow-y: auto;" id="taskListContainer">
+                    <ul class="task-list" id="taskList"></ul>
+                </div>
+                <div style="display: flex; gap: 8px; margin-top: 16px;">
+                    <button class="btn-sm" id="showAddTaskModalBtn" style="flex: 1;"><i class="fas fa-plus"></i> add task</button>
+                    <button class="btn-sm btn-outline" id="clearCompletedBtn" style="flex: 1;"><i class="fas fa-check-double"></i> clear done</button>
+                </div>
+            </div>
+
+            <!-- PROGRESS + CHARTS -->
+            <div class="glass-card">
+                <h3><i class="fas fa-chart-pie"></i> progress</h3>
+                <div class="ring-container">
+                    <svg viewBox="0 0 100 100" width="130" height="130">
+                        <circle class="ring-bg" cx="50" cy="50" r="40"></circle>
+                        <circle class="ring-progress" cx="50" cy="50" r="40" stroke-dasharray="251.2" stroke-dashoffset="0" id="progressRing"></circle>
+                    </svg>
+                    <div class="ring-text" id="ringPercent">0%</div>
+                </div>
+                <div class="chart-box"><canvas id="doughnutChart"></canvas></div>
+                <div class="chart-box" style="height: 260px;"><canvas id="barChart"></canvas></div>
+            </div>
+
+            <!-- NOTES & WEEKLY ANALYTICS -->
+            <div class="glass-card">
+                <h3><i class="fas fa-note-sticky"></i> notes</h3>
+                <textarea id="notesArea" class="notes-textarea" rows="3" placeholder="write your thoughts..."></textarea>
+                <div style="margin-top: 20px;">
+                    <h4><i class="fas fa-chart-line"></i> weekly overview</h4>
+                    <canvas id="weeklyChart" style="height: 100px; width: 100%;"></canvas>
+                    <p id="weeklySummary" style="font-size: 0.9rem; margin-top: 8px;">Mon 0 · Tue 0 · Wed 0 · Thu 0 · Fri 0 · Sat 0 · Sun 0</p>
+                </div>
+                <div id="categoryTags" style="margin-top: 16px; display: flex; flex-wrap: wrap; gap: 6px;"></div>
+            </div>
+        </div>
+
+        <!-- FLOATING ACTION BUTTON -->
+        <div class="fab" id="fabAdd"><i class="fas fa-plus"></i></div>
+    </div>
+
+    <!-- MODAL: ADD/EDIT TASK -->
+    <div id="taskModal" class="modal">
+        <div class="modal-content glass-card">
+            <h3 style="margin-bottom: 24px; display: flex; gap: 10px;"><i class="fas fa-pen" id="modalIcon"></i> <span id="modalTitle">create task</span></h3>
+            <input type="text" id="taskName" class="input-modern" placeholder="task name" style="margin-bottom: 16px;">
+            <div class="flex" style="margin-bottom: 16px;">
+                <select id="taskSubject" class="input-modern" style="flex:2;">
+                    <option value="Mathematics">Math</option><option value="Physics">Physics</option><option value="Chemistry">Chemistry</option>
+                    <option value="Biology">Biology</option><option value="History">History</option><option value="Geography">Geography</option>
+                    <option value="Political Science">Political Sci</option><option value="Economics">Economics</option><option value="English">English</option>
+                    <option value="Other">Other</option>
+                </select>
+                <input type="date" id="taskDate" class="input-modern" style="flex:1;">
+            </div>
+            <div class="flex" style="margin-bottom: 16px;">
+                <input type="time" id="taskTime" class="input-modern" value="16:00">
+                <input type="number" id="taskDuration" class="input-modern" placeholder="mins" min="1" value="25">
+            </div>
+            <textarea id="taskNotes" class="notes-textarea" placeholder="extra notes (optional)" rows="2"></textarea>
+            <div class="flex" style="justify-content: flex-end; margin-top: 28px;">
+                <button class="btn-outline btn-sm" id="closeModalBtn">cancel</button>
+                <button class="btn btn-sm" id="saveTaskBtn">save task</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- External JavaScript -->
+    <script src="script.js" defer></script>
+</body>
+</html>
